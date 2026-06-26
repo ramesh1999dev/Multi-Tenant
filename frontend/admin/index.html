@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organization Admin</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <a class="back-link" href="../index.html">&#8592; Home</a>
+
+  <div class="container" style="max-width:680px;">
+    <div class="app-header">
+      <span class="icon">⚙️</span>
+      <div>
+        <h1>Organization Admin</h1>
+        <div class="subtitle">Feature Flag Management</div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <section id="authView">
+      <div class="tabs">
+        <button id="tabLogin" class="active">Login</button>
+        <button id="tabSignup">Sign up</button>
+      </div>
+
+      <div id="signupExtra" class="hidden">
+        <label for="signupOrg">Organization</label>
+        <select id="signupOrg"></select>
+      </div>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="admin@example.com" autocomplete="username" />
+      <label for="password">Password</label>
+      <div class="pwd-wrap">
+        <input id="password" type="password" placeholder="Min 6 characters" autocomplete="current-password" />
+        <button type="button" class="pwd-toggle" onclick="togglePwd('password', this)" title="Show/Hide password">👁️</button>
+      </div>
+      <button id="submitAuth" class="btn btn-primary">Login</button>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="info-bar">
+        <span>Logged in as <strong id="who"></strong></span>
+        <button id="logoutBtn" class="btn-logout">Logout</button>
+      </div>
+
+      <p class="section-title">Create Feature Flag</p>
+      <div class="row">
+        <input id="flagKey" type="text" placeholder="feature_key  e.g. new_dashboard" />
+        <div class="check-row" style="flex-shrink:0;">
+          <input id="flagEnabled" type="checkbox" />
+          <span>Enabled</span>
+        </div>
+        <button id="createFlagBtn" class="btn btn-primary" style="margin-top:0;width:auto;">Add</button>
+      </div>
+
+      <p class="section-title">Feature Flags</p>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Key</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="flagBody"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    const TOKEN_KEY = 'ff_admin_token';
+    function togglePwd(id, btn) {
+      const input = document.getElementById(id);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+    const $ = (id) => document.getElementById(id);
+    let mode = 'login';
+    const msg = (text, ok) => { const el = $('msg'); el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+    async function api(path, opts = {}) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const res = await fetch(API + path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+          ...(opts.headers || {}),
+        },
+      });
+      const data = res.status === 204 ? null : await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setMode(m) {
+      mode = m;
+      $('tabLogin').classList.toggle('active', m === 'login');
+      $('tabSignup').classList.toggle('active', m === 'signup');
+      $('signupExtra').classList.toggle('hidden', m !== 'signup');
+      $('submitAuth').textContent = m === 'login' ? 'Login' : 'Sign up';
+      if (m === 'signup') loadOrgsForSignup();
+    }
+
+    async function loadOrgsForSignup() {
+      try {
+        const orgs = await api('/api/organizations');
+        $('signupOrg').innerHTML = orgs.length
+          ? orgs.map((o) => `<option value="${o.id}">${escapeHtml(o.name)}</option>`).join('')
+          : '<option value="">No organizations — ask a Super Admin to create one</option>';
+      } catch (e) { msg(e.message, false); }
+    }
+
+    function showApp() {
+      $('authView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      loadFlags();
+    }
+    function showAuth() {
+      $('appView').classList.add('hidden');
+      $('authView').classList.remove('hidden');
+    }
+
+    async function loadFlags() {
+      try {
+        const flags = await api('/api/admin/flags');
+        $('flagBody').innerHTML = flags.length
+          ? flags.map((f) => `
+            <tr>
+              <td>${f.id}</td>
+              <td><code style="background:#f0f2f5;padding:2px 6px;border-radius:4px;font-size:0.85rem;">${escapeHtml(f.feature_key)}</code></td>
+              <td><span class="badge ${f.enabled ? 'badge-on' : 'badge-off'}">${f.enabled ? '● On' : '○ Off'}</span></td>
+              <td class="td-actions">
+                <button class="btn btn-sm ${f.enabled ? 'btn-danger' : 'btn-success'}" data-toggle="${f.id}" data-next="${f.enabled ? 0 : 1}">${f.enabled ? 'Disable' : 'Enable'}</button>
+                <button class="btn btn-sm btn-danger" data-del="${f.id}">Delete</button>
+              </td>
+            </tr>`).join('')
+          : '<tr><td colspan="4" class="empty">No flags yet. Create one above.</td></tr>';
+
+        $('flagBody').querySelectorAll('[data-toggle]').forEach((b) => {
+          b.onclick = () => toggleFlag(b.dataset.toggle, b.dataset.next === '1');
+        });
+        $('flagBody').querySelectorAll('[data-del]').forEach((b) => {
+          b.onclick = () => deleteFlag(b.dataset.del);
+        });
+      } catch (e) {
+        msg(e.message, false);
+        if (/token|401/i.test(e.message)) { localStorage.removeItem(TOKEN_KEY); showAuth(); }
+      }
+    }
+
+    async function toggleFlag(id, enabled) {
+      try {
+        await api('/api/admin/flags/' + id, { method: 'PUT', body: JSON.stringify({ enabled }) });
+        loadFlags();
+      } catch (e) { msg(e.message, false); }
+    }
+    async function deleteFlag(id) {
+      if (!confirm('Delete this flag?')) return;
+      try {
+        await api('/api/admin/flags/' + id, { method: 'DELETE' });
+        msg('Flag deleted.', true);
+        loadFlags();
+      } catch (e) { msg(e.message, false); }
+    }
+
+    $('tabLogin').onclick = () => setMode('login');
+    $('tabSignup').onclick = () => setMode('signup');
+
+    $('submitAuth').onclick = async () => {
+      try {
+        if (mode === 'signup') {
+          const orgId = parseInt($('signupOrg').value, 10);
+          await api('/api/admin/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email: $('email').value, password: $('password').value, orgId }),
+          });
+          msg('Signed up successfully. You can now log in.', true);
+          setMode('login');
+          return;
+        }
+        const data = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+        });
+        localStorage.setItem(TOKEN_KEY, data.token);
+        $('who').textContent = data.user.email + ' (org #' + data.user.orgId + ')';
+        msg('Logged in.', true);
+        showApp();
+      } catch (e) { msg(e.message, false); }
+    };
+
+    $('createFlagBtn').onclick = async () => {
+      try {
+        await api('/api/admin/flags', {
+          method: 'POST',
+          body: JSON.stringify({ feature_key: $('flagKey').value, enabled: $('flagEnabled').checked }),
+        });
+        $('flagKey').value = '';
+        $('flagEnabled').checked = false;
+        msg('Flag created.', true);
+        loadFlags();
+      } catch (e) { msg(e.message, false); }
+    };
+
+    $('logoutBtn').onclick = () => { localStorage.removeItem(TOKEN_KEY); showAuth(); msg('Logged out.', true); };
+
+    if (localStorage.getItem(TOKEN_KEY)) showApp();
+  </script>
+</body>
+</html>

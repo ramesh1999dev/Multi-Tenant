@@ -1,0 +1,326 @@
+/* ── Reset & Base ─────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  background: #f0f2f5;
+  color: #1a1a2e;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 16px;
+}
+
+/* ── Card Container ───────────────────────────────── */
+.container {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+  padding: 32px;
+  width: 100%;
+  max-width: 560px;
+}
+
+/* ── Header ───────────────────────────────────────── */
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #f0f2f5;
+}
+.app-header .icon {
+  font-size: 1.8rem;
+}
+.app-header h1 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+.app-header .subtitle {
+  font-size: 0.8rem;
+  color: #888;
+}
+
+/* ── Back Link ────────────────────────────────────── */
+.back-link {
+  display: inline-block;
+  margin-bottom: 16px;
+  color: #5c6ac4;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.back-link:hover { text-decoration: underline; }
+
+/* ── Tabs ─────────────────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: #f0f2f5;
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+.tabs button {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #666;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tabs button.active {
+  background: #ffffff;
+  color: #5c6ac4;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+  font-weight: 600;
+}
+
+/* ── Form Elements ────────────────────────────────── */
+label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 4px;
+  margin-top: 12px;
+}
+input[type="email"],
+input[type="password"],
+input[type="text"],
+select {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #dde1e7;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  color: #1a1a2e;
+  background: #fafbfc;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+input:focus, select:focus {
+  border-color: #5c6ac4;
+  box-shadow: 0 0 0 3px rgba(92,106,196,0.12);
+  background: #fff;
+}
+
+/* ── Buttons ──────────────────────────────────────── */
+.btn {
+  display: inline-block;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary {
+  background: #5c6ac4;
+  color: #fff;
+  width: 100%;
+  margin-top: 16px;
+}
+.btn-primary:hover { background: #4959b3; transform: translateY(-1px); }
+.btn-sm {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+  font-weight: 500;
+}
+.btn-success { background: #e6f4ea; color: #1e7e34; }
+.btn-success:hover { background: #c8e6c9; }
+.btn-danger  { background: #fde8e8; color: #9b1c1c; }
+.btn-danger:hover  { background: #fcc8c8; }
+.btn-logout {
+  background: #f0f2f5;
+  color: #555;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.btn-logout:hover { background: #e0e2e8; }
+
+/* ── Row layout ───────────────────────────────────── */
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+.row input { flex: 1; margin: 0; }
+.row .btn { margin: 0; width: auto; }
+
+/* ── Messages ─────────────────────────────────────── */
+.msg {
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin: 12px 0;
+  display: none;
+}
+.msg.err { background: #fde8e8; color: #9b1c1c; display: block; border-left: 3px solid #e53e3e; }
+.msg.ok  { background: #e6f4ea; color: #1e7e34; display: block; border-left: 3px solid #38a169; }
+
+/* ── Section headings ─────────────────────────────── */
+.section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 24px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1.5px solid #f0f2f5;
+}
+
+/* ── Info bar (logged in as…) ─────────────────────── */
+.info-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f0f2f5;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 20px;
+  font-size: 0.875rem;
+  color: #444;
+}
+.info-bar strong { color: #5c6ac4; }
+
+/* ── Table ────────────────────────────────────────── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-size: 0.875rem;
+}
+thead tr { background: #f0f2f5; }
+th {
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #555;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+td { padding: 10px 12px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafbfc; }
+.td-actions { display: flex; gap: 6px; }
+
+/* ── Badge ────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.badge-on  { background: #e6f4ea; color: #1e7e34; }
+.badge-off { background: #fff3cd; color: #856404; }
+
+/* ── Result box (user feature check) ─────────────── */
+.result {
+  padding: 18px;
+  border-radius: 10px;
+  margin-top: 16px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: center;
+  display: none;
+}
+.result.on  { background: #e6f4ea; color: #1e7e34; display: block; border: 1.5px solid #b7dfc0; }
+.result.off { background: #fff3cd; color: #856404; display: block; border: 1.5px solid #ffe082; }
+
+/* ── Org list ─────────────────────────────────────── */
+.org-list { list-style: none; padding: 0; margin-top: 8px; }
+.org-list li {
+  padding: 10px 14px;
+  background: #fafbfc;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  color: #333;
+}
+.org-list li span { color: #aaa; font-size: 0.8rem; margin-right: 6px; }
+
+/* ── Landing page cards ───────────────────────────── */
+.card-grid { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.card {
+  display: block;
+  padding: 18px 20px;
+  border: 1.5px solid #e0e3f0;
+  border-radius: 10px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.2s;
+  background: #fff;
+}
+.card:hover {
+  border-color: #5c6ac4;
+  box-shadow: 0 4px 12px rgba(92,106,196,0.12);
+  transform: translateY(-2px);
+}
+.card h2 { font-size: 1rem; font-weight: 700; color: #1a1a2e; margin-bottom: 4px; }
+.card p  { font-size: 0.85rem; color: #666; }
+.card .card-icon { font-size: 1.4rem; margin-bottom: 6px; }
+
+/* ── Checkbox row ─────────────────────────────────── */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.9rem;
+  color: #444;
+}
+.check-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #5c6ac4;
+}
+
+/* ── Empty state ──────────────────────────────────── */
+.empty { color: #aaa; font-size: 0.875rem; text-align: center; padding: 20px 0; }
+
+/* ── Password toggle wrapper ──────────────────────── */
+.pwd-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.pwd-wrap input {
+  padding-right: 42px;
+}
+.pwd-toggle {
+  position: absolute;
+  right: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  color: #888;
+  font-size: 1.1rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+}
+.pwd-toggle:hover { color: #5c6ac4; }
+
+/* ── Utility ──────────────────────────────────────── */
+.hidden { display: none !important; }
+.mt-8  { margin-top: 8px; }
+.mt-16 { margin-top: 16px; }

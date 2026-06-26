@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>End User — Feature Check</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <a class="back-link" href="../index.html">&#8592; Home</a>
+
+  <div class="container">
+    <div class="app-header">
+      <span class="icon">👤</span>
+      <div>
+        <h1>End User</h1>
+        <div class="subtitle">Feature Flag Checker</div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <section id="authView">
+      <div class="tabs">
+        <button id="tabLogin" class="active">Login</button>
+        <button id="tabSignup">Sign up</button>
+      </div>
+      <div id="signupExtra" class="hidden">
+        <label for="signupOrg">Organization</label>
+        <select id="signupOrg"></select>
+      </div>
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="user@example.com" autocomplete="username" />
+      <label for="password">Password</label>
+      <div class="pwd-wrap">
+        <input id="password" type="password" placeholder="Min 6 characters" autocomplete="current-password" />
+        <button type="button" class="pwd-toggle" onclick="togglePwd('password', this)" title="Show/Hide password">👁️</button>
+      </div>
+      <button id="submitAuth" class="btn btn-primary">Login</button>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="info-bar">
+        <span>Logged in as <strong id="who"></strong></span>
+        <button id="logoutBtn" class="btn-logout">Logout</button>
+      </div>
+
+      <p class="section-title">Check a Feature</p>
+      <form id="checkForm">
+        <label for="featureKey">Feature Key</label>
+        <input id="featureKey" type="text" placeholder="e.g. new_dashboard" />
+        <button type="submit" class="btn btn-primary">Check</button>
+      </form>
+      <div id="result" class="result"></div>
+    </section>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    const TOKEN_KEY = 'ff_user_token';
+    function togglePwd(id, btn) {
+      const input = document.getElementById(id);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+    const $ = (id) => document.getElementById(id);
+    let mode = 'login';
+    const msg = (text, ok) => { const el = $('msg'); el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err'); };
+
+    async function api(path, opts = {}) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const res = await fetch(API + path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+          ...(opts.headers || {}),
+        },
+      });
+      const data = res.status === 204 ? null : await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function setMode(m) {
+      mode = m;
+      $('tabLogin').classList.toggle('active', m === 'login');
+      $('tabSignup').classList.toggle('active', m === 'signup');
+      $('signupExtra').classList.toggle('hidden', m !== 'signup');
+      $('submitAuth').textContent = m === 'login' ? 'Login' : 'Sign up';
+      if (m === 'signup') loadOrgsForSignup();
+    }
+
+    async function loadOrgsForSignup() {
+      try {
+        const orgs = await api('/api/organizations');
+        $('signupOrg').innerHTML = orgs.length
+          ? orgs.map((o) => `<option value="${o.id}">${escapeHtml(o.name)}</option>`).join('')
+          : '<option value="">No organizations available</option>';
+      } catch (e) { msg(e.message, false); }
+    }
+
+    function showApp() { $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); }
+    function showAuth() { $('appView').classList.add('hidden'); $('authView').classList.remove('hidden'); }
+
+    $('tabLogin').onclick = () => setMode('login');
+    $('tabSignup').onclick = () => setMode('signup');
+
+    $('submitAuth').onclick = async () => {
+      try {
+        if (mode === 'signup') {
+          const orgId = parseInt($('signupOrg').value, 10);
+          await api('/api/user/signup', {
+            method: 'POST',
+            body: JSON.stringify({ email: $('email').value, password: $('password').value, orgId }),
+          });
+          msg('Signed up successfully. You can now log in.', true);
+          setMode('login');
+          return;
+        }
+        const data = await api('/api/user/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+        });
+        localStorage.setItem(TOKEN_KEY, data.token);
+        $('who').textContent = data.user.email + ' (org #' + data.user.orgId + ')';
+        msg('Logged in.', true);
+        showApp();
+      } catch (e) { msg(e.message, false); }
+    };
+
+    $('checkForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const result = $('result');
+      try {
+        const data = await api('/api/user/check', {
+          method: 'POST',
+          body: JSON.stringify({ feature_key: $('featureKey').value }),
+        });
+        const label = escapeHtml(data.feature_key);
+        if (data.enabled) {
+          result.className = 'result on';
+          result.innerHTML = `✅ <strong>"${label}"</strong> is <strong>ENABLED</strong> for your organization.`;
+        } else {
+          result.className = 'result off';
+          result.innerHTML = data.exists
+            ? `⬜ <strong>"${label}"</strong> is <strong>DISABLED</strong> for your organization.`
+            : `⬜ <strong>"${label}"</strong> is not defined for your organization (treated as disabled).`;
+        }
+      } catch (e2) {
+        msg(e2.message, false);
+        if (/token|401/i.test(e2.message)) { localStorage.removeItem(TOKEN_KEY); showAuth(); }
+      }
+    };
+
+    $('logoutBtn').onclick = () => { localStorage.removeItem(TOKEN_KEY); showAuth(); msg('Logged out.', true); };
+
+    if (localStorage.getItem(TOKEN_KEY)) showApp();
+  </script>
+</body>
+</html>

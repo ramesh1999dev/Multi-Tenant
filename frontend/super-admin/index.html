@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Admin</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <a class="back-link" href="../index.html">&#8592; Home</a>
+
+  <div class="container">
+    <div class="app-header">
+      <span class="icon">🛡️</span>
+      <div>
+        <h1>Super Admin</h1>
+        <div class="subtitle">Manage Organizations</div>
+      </div>
+    </div>
+
+    <div id="msg" class="msg"></div>
+
+    <section id="loginView">
+      <label for="email">Email</label>
+      <input id="email" type="email" placeholder="superadmin@byepo.com" autocomplete="username" />
+      <label for="password">Password</label>
+      <div class="pwd-wrap">
+        <input id="password" type="password" placeholder="••••••••" autocomplete="current-password" />
+        <button type="button" class="pwd-toggle" onclick="togglePwd('password', this)" title="Show/Hide password">👁️</button>
+      </div>
+      <button id="loginBtn" class="btn btn-primary">Login</button>
+    </section>
+
+    <section id="appView" class="hidden">
+      <div class="info-bar">
+        <span>Logged in as <strong>Super Admin</strong></span>
+        <button id="logoutBtn" class="btn-logout">Logout</button>
+      </div>
+
+      <p class="section-title">Create Organization</p>
+      <div class="row">
+        <input id="orgName" type="text" placeholder="Organization name" />
+        <button id="createOrgBtn" class="btn btn-primary" style="margin-top:0;width:auto;">Create</button>
+      </div>
+
+      <p class="section-title">Organizations</p>
+      <ul id="orgList" class="org-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    const API = 'http://localhost:3000';
+    const TOKEN_KEY = 'ff_superadmin_token';
+    function togglePwd(id, btn) {
+      const input = document.getElementById(id);
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? '🙈' : '👁️';
+    }
+    const $ = (id) => document.getElementById(id);
+    const msg = (text, ok) => {
+      const el = $('msg');
+      el.textContent = text;
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+    };
+
+    async function api(path, opts = {}) {
+      const token = localStorage.getItem(TOKEN_KEY);
+      const res = await fetch(API + path, {
+        ...opts,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: 'Bearer ' + token } : {}),
+          ...(opts.headers || {}),
+        },
+      });
+      const data = res.status === 204 ? null : await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function showApp() {
+      $('loginView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      loadOrgs();
+    }
+    function showLogin() {
+      $('appView').classList.add('hidden');
+      $('loginView').classList.remove('hidden');
+    }
+
+    async function loadOrgs() {
+      try {
+        const orgs = await api('/api/superadmin/organizations');
+        $('orgList').innerHTML = orgs.length
+          ? orgs.map((o) => `<li><span>#${o.id}</span>${escapeHtml(o.name)}</li>`).join('')
+          : '<li class="empty">No organizations yet.</li>';
+      } catch (e) {
+        msg(e.message, false);
+        if (/token|401/i.test(e.message)) { localStorage.removeItem(TOKEN_KEY); showLogin(); }
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    $('loginBtn').onclick = async () => {
+      try {
+        const data = await api('/api/superadmin/login', {
+          method: 'POST',
+          body: JSON.stringify({ email: $('email').value, password: $('password').value }),
+        });
+        localStorage.setItem(TOKEN_KEY, data.token);
+        msg('Logged in successfully.', true);
+        showApp();
+      } catch (e) { msg(e.message, false); }
+    };
+
+    $('createOrgBtn').onclick = async () => {
+      try {
+        const org = await api('/api/superadmin/organizations', {
+          method: 'POST',
+          body: JSON.stringify({ name: $('orgName').value }),
+        });
+        $('orgName').value = '';
+        msg('Organization #' + org.id + ' created.', true);
+        loadOrgs();
+      } catch (e) { msg(e.message, false); }
+    };
+
+    $('logoutBtn').onclick = () => { localStorage.removeItem(TOKEN_KEY); showLogin(); msg('Logged out.', true); };
+
+    if (localStorage.getItem(TOKEN_KEY)) showApp();
+  </script>
+</body>
+</html>

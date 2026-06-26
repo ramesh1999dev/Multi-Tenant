@@ -1,0 +1,8 @@
+{
+  "name": "feature-flag-frontend",
+  "version": "1.0.0",
+  "description": "Multi-tenant feature flag management system frontend",
+  "scripts": {
+    "dev": "npx live-server --port=5500 --open=index.html"
+  }
+}
